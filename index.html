@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Central da Traição — Mapa da Traição</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;400;500;600;700;800&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    ::selection{background:#ef233c;color:#fff}
+
+    @keyframes animStar{from{transform:translateY(0px)}to{transform:translateY(-2000px)}}
+    @keyframes fade-in-up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes pulse-dot{0%,100%{opacity:0.5;transform:scale(1)}50%{opacity:1;transform:scale(1.3)}}
+    @keyframes section-in{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes score-glow{0%,100%{text-shadow:0 0 60px rgba(239,35,60,0.4),0 0 120px rgba(239,35,60,0.15)}50%{text-shadow:0 0 80px rgba(239,35,60,0.6),0 0 160px rgba(239,35,60,0.25)}}
+
+    html,body{height:100%;font-size:16px}
+    body{
+      background:#000;
+      background-image:linear-gradient(to bottom,#0d0000,#000);
+      color:#e8e8f2;
+      font-family:'Inter','Manrope',Tahoma,sans-serif;
+      display:flex;flex-direction:column;
+      overflow-x:hidden;
+    }
+
+    /* BG */
+    .bg-grid{
+      position:fixed;inset:0;pointer-events:none;z-index:0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.025) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(255,255,255,0.025) 1px,transparent 1px);
+      background-size:80px 80px;
+    }
+    .bg-blob{
+      position:fixed;top:20%;left:50%;
+      transform:translate(-50%,-50%);
+      width:700px;height:700px;
+      background:rgba(239,35,60,0.05);
+      border-radius:50%;
+      filter:blur(140px);
+      pointer-events:none;z-index:0;
+    }
+    .stars-wrap{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+    .stars-1,.stars-2{position:absolute;width:1px;height:1px;border-radius:50%}
+    .stars-1{
+      box-shadow:234px 124px #ffffff18,654px 345px #ffffff18,876px 12px #ffffff18,1200px 800px #ffffff18,400px 1500px #ffffff18,1800px 200px #ffffff18,100px 1000px #ffffff18,900px 1900px #ffffff18,500px 600px #ffffff18,1400px 100px #ffffff18,300px 400px #ffffff18,1600px 1200px #ffffff18;
+      animation:animStar 120s linear infinite;
+    }
+    .stars-2{
+      box-shadow:123px 456px #ffffff10,789px 234px #ffffff10,456px 890px #ffffff10,1100px 300px #ffffff10,200px 1200px #ffffff10,1500px 500px #ffffff10,600px 1700px #ffffff10,1300px 900px #ffffff10;
+      animation:animStar 200s linear infinite;
+    }
+
+    /* ─── TOPBAR ─── */
+    .topbar{
+      position:sticky;top:0;z-index:100;
+      background:rgba(0,0,0,0.7);
+      backdrop-filter:blur(20px);
+      -webkit-backdrop-filter:blur(20px);
+      border-bottom:1px solid rgba(255,255,255,0.08);
+      padding:0 24px;
+      height:56px;
+      display:flex;align-items:center;justify-content:space-between;gap:16px;
+    }
+    .topbar-left{display:flex;align-items:center;gap:14px}
+    .topbar-logo{
+      font-family:'Manrope',sans-serif;
+      font-weight:800;font-size:15px;
+      color:#fff;letter-spacing:-0.3px;
+    }
+    .topbar-logo span{color:#ef233c}
+    .topbar-badge{
+      font-family:'JetBrains Mono',monospace;
+      font-size:10px;letter-spacing:2px;text-transform:uppercase;
+      color:#ef233c;
+      background:rgba(239,35,60,0.08);
+      border:1px solid rgba(239,35,60,0.25);
+      border-radius:9999px;padding:4px 12px;
+      display:flex;align-items:center;gap:6px;
+    }
+    .topbar-badge-dot{
+      width:5px;height:5px;border-radius:50%;background:#ef233c;
+      animation:pulse-dot 1.4s ease-in-out infinite;
+    }
+    .topbar-id{
+      font-family:'JetBrains Mono',monospace;
+      font-size:11px;color:#444460;
+    }
+    .topbar-line{
+      height:2px;
+      background:linear-gradient(90deg,#ef233c 0%,rgba(239,35,60,0.3) 60%,transparent 100%);
+      position:relative;z-index:99;
+    }
+
+    /* ─── LAYOUT ─── */
+    .layout{display:flex;flex:1;min-height:0;position:relative;z-index:1}
+
+    /* ─── SIDEBAR ─── */
+    .sidebar{
+      width:256px;flex-shrink:0;
+      background:rgba(0,0,0,0.55);
+      backdrop-filter:blur(16px);
+      border-right:1px solid rgba(255,255,255,0.06);
+      padding:24px 0 24px;
+      display:flex;flex-direction:column;
+      gap:2px;
+    }
+
+    .nav-section-label{
+      font-family:'JetBrains Mono',monospace;
+      font-size:9px;letter-spacing:3px;text-transform:uppercase;
+      color:#333355;padding:0 20px 10px;
+    }
+
+    .nav-item{
+      display:flex;align-items:center;gap:12px;
+      padding:13px 16px;margin:0 10px;
+      border-radius:12px;
+      font-size:14px;font-weight:500;color:#6868a0;
+      cursor:pointer;text-decoration:none;
+      transition:background 0.15s,color 0.15s,border-color 0.15s;
+      border:1px solid transparent;
+      position:relative;
+    }
+    .nav-item:hover{background:rgba(255,255,255,0.04);color:#c0c0e0}
+    .nav-item.active{
+      background:rgba(239,35,60,0.09);
+      border-color:rgba(239,35,60,0.28);
+      color:#e8e8f2;
+    }
+    .nav-icon{font-size:18px;flex-shrink:0;line-height:1}
+    .nav-item.active .nav-icon{filter:drop-shadow(0 0 6px rgba(239,35,60,0.5))}
+    .nav-lock{
+      margin-left:auto;
+      font-size:10px;font-family:'JetBrains Mono',monospace;
+      background:rgba(255,107,53,0.1);color:#FF6B35;
+      border:1px solid rgba(255,107,53,0.2);
+      border-radius:4px;padding:2px 7px;
+      white-space:nowrap;
+    }
+
+    .sidebar-sep{
+      height:1px;
+      background:linear-gradient(90deg,transparent,rgba(255,255,255,0.06),transparent);
+      margin:14px 16px;
+    }
+
+    /* Score card sidebar */
+    .sidebar-score-card{
+      margin:4px 12px 0;
+      background:linear-gradient(135deg,rgba(20,8,8,0.9),rgba(0,0,0,0.95));
+      border:1px solid rgba(239,35,60,0.3);
+      border-radius:14px;padding:18px 16px 16px;
+      position:relative;overflow:hidden;
+    }
+    .sidebar-score-card::before{
+      content:'';
+      position:absolute;top:0;left:0;right:0;height:2px;
+      background:linear-gradient(90deg,#ef233c,rgba(239,35,60,0.2));
+    }
+    .ssc-label{
+      font-family:'JetBrains Mono',monospace;font-size:9px;
+      letter-spacing:2.5px;text-transform:uppercase;color:#555575;
+      margin-bottom:10px;
+    }
+    .ssc-score{
+      font-family:'JetBrains Mono',monospace;
+      font-size:44px;font-weight:600;color:#ef233c;
+      line-height:1;margin-bottom:2px;
+      text-shadow:0 0 30px rgba(239,35,60,0.35);
+    }
+    .ssc-of30{font-size:12px;color:#444460;font-family:'JetBrains Mono',monospace}
+    .ssc-bar-bg{
+      width:100%;height:5px;background:rgba(255,255,255,0.06);
+      border-radius:4px;overflow:hidden;margin-top:12px;
+    }
+    .ssc-bar-fill{
+      height:100%;
+      background:linear-gradient(90deg,#ef233c,#ff4d6d);
+      border-radius:4px;
+      transition:width 1.2s cubic-bezier(0.16,1,0.3,1);
+    }
+    .ssc-class-label{
+      font-family:'JetBrains Mono',monospace;font-size:10px;
+      letter-spacing:1.5px;text-transform:uppercase;
+      margin-top:10px;
+    }
+    .ssc-class-label.critico{color:#ef233c}
+    .ssc-class-label.elevado{color:#ff6b7a}
+    .ssc-class-label.moderado{color:#FFD700}
+    .ssc-class-label.baixo{color:#2ECC71}
+
+    /* ─── MAIN ─── */
+    .main{
+      flex:1;overflow-y:auto;
+      padding:28px 32px 80px;
+    }
+
+    /* ─── SECTIONS ─── */
+    .section{
+      margin-bottom:36px;
+      animation:section-in 0.5s ease both;
+    }
+    .section:nth-child(1){animation-delay:0.1s}
+    .section:nth-child(2){animation-delay:0.2s}
+    .section:nth-child(3){animation-delay:0.3s}
+    .section:nth-child(4){animation-delay:0.4s}
+
+    .section-head{
+      display:flex;align-items:center;gap:12px;
+      margin-bottom:18px;
+    }
+    .section-num{
+      font-family:'JetBrains Mono',monospace;font-size:11px;
+      color:#ef233c;background:rgba(239,35,60,0.09);
+      border:1px solid rgba(239,35,60,0.28);
+      border-radius:7px;padding:4px 10px;flex-shrink:0;
+      letter-spacing:1px;
+    }
+    .section-icon{font-size:18px;line-height:1;flex-shrink:0}
+    .section-title-s{
+      font-family:'Manrope',sans-serif;
+      font-size:18px;font-weight:800;color:#e8e8f2;
+      letter-spacing:-0.2px;
+    }
+
+    /* badges */
+    .badge{
+      display:inline-flex;align-items:center;gap:7px;
+      padding:8px 18px;border-radius:9999px;
+      font-family:'JetBrains Mono',monospace;
+      font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;
+    }
+    .badge-critico{background:rgba(239,35,60,0.12);border:1px solid #ef233c;color:#ef233c}
+    .badge-elevado{background:rgba(239,35,60,0.08);border:1px solid rgba(239,35,60,0.5);color:#ff6b7a}
+    .badge-moderado{background:rgba(255,215,0,0.10);border:1px solid rgba(255,215,0,0.4);color:#FFD700}
+    .badge-baixo{background:rgba(46,204,113,0.10);border:1px solid rgba(46,204,113,0.4);color:#2ECC71}
+
+    /* ─── SEÇÃO 1 — CABEÇALHO HERO ─── */
+    .rel-hero{
+      background:linear-gradient(135deg,rgba(20,8,8,0.85),rgba(0,0,0,0.95));
+      border:1px solid rgba(239,35,60,0.18);
+      border-radius:18px;
+      padding:36px 36px 32px;
+      margin-bottom:32px;
+      position:relative;overflow:hidden;
+    }
+    .rel-hero::before{
+      content:'CONFIDENCIAL';
+      position:absolute;top:50%;right:-10px;
+      transform:translateY(-50%) rotate(35deg);
+      font-family:'JetBrains Mono',monospace;
+      font-size:64px;font-weight:600;
+      color:rgba(239,35,60,0.03);
+      white-space:nowrap;pointer-events:none;
+      letter-spacing:8px;
+    }
+    .rel-hero::after{
+      content:'';
+      position:absolute;top:0;left:0;right:0;height:3px;
+      background:linear-gradient(90deg,#ef233c 0%,rgba(239,35,60,0.5) 50%,transparent 100%);
+    }
+    .rel-hero-title{
+      font-family:'JetBrains Mono',monospace;
+      font-size:clamp(12px,2vw,14px);
+      letter-spacing:4px;text-transform:uppercase;
+      color:#ef233c;margin-bottom:6px;opacity:0.85;
+    }
+    .rel-hero-meta{
+      display:flex;gap:24px;flex-wrap:wrap;
+      margin-bottom:24px;
+    }
+    .rel-hero-meta-item{
+      font-family:'JetBrains Mono',monospace;
+      font-size:11px;color:#444460;
+    }
+    .rel-hero-meta-item span{color:#6868a0}
+
+    .rel-hero-center{
+      display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap;
+      margin-bottom:24px;
+    }
+    .score-hero-new{
+      font-family:'JetBrains Mono',monospace;
+      font-size:clamp(72px,14vw,96px);
+      font-weight:600;
+      line-height:1;
+      animation:score-glow 3s ease-in-out infinite;
+    }
+    .score-hero-new.critico{color:#ef233c;text-shadow:0 0 60px rgba(239,35,60,0.4),0 0 120px rgba(239,35,60,0.15)}
+    .score-hero-new.elevado{color:#ff6b7a;text-shadow:0 0 60px rgba(255,107,122,0.4),0 0 120px rgba(255,107,122,0.15)}
+    .score-hero-new.moderado{color:#FFD700;text-shadow:0 0 60px rgba(255,215,0,0.35),0 0 120px rgba(255,215,0,0.12)}
+    .score-hero-new.baixo{color:#2ECC71;text-shadow:0 0 60px rgba(46,204,113,0.35),0 0 120px rgba(46,204,113,0.12)}
+    .score-hero-denom-new{
+      font-family:'JetBrains Mono',monospace;
+      font-size:16px;color:#333355;font-weight:400;
+      padding-bottom:14px;
+    }
+
+    /* Barra de risco */
+    .risk-bar-wrap{margin-top:4px;flex:1;min-width:220px;padding-bottom:10px}
+    .risk-bar-label{
+      font-family:'JetBrains Mono',monospace;font-size:9px;
+      letter-spacing:2px;text-transform:uppercase;color:#444460;
+      margin-bottom:8px;
+    }
+    .risk-bar-track{
+      width:100%;height:8px;border-radius:8px;
+      background:linear-gradient(90deg,#2ECC71 0%,#FFD700 33%,#FF6B35 66%,#ef233c 100%);
+      position:relative;margin-top:4px;
+    }
+    .risk-bar-marker{
+      position:absolute;top:50%;transform:translate(-50%,-50%);
+      width:18px;height:18px;border-radius:50%;
+      background:#fff;border:3px solid #ef233c;
+      box-shadow:0 0 12px rgba(239,35,60,0.6);
+      transition:left 1s cubic-bezier(0.16,1,0.3,1);
+    }
+    .risk-bar-ticks{
+      display:flex;justify-content:space-between;
+      margin-top:6px;
+    }
+    .risk-bar-tick{
+      font-family:'JetBrains Mono',monospace;
+      font-size:9px;color:#333355;
+    }
+
+    /* ─── SEÇÃO 2 — SINAIS ─── */
+    .sinal-card{
+      background:linear-gradient(to bottom,rgba(20,10,10,0.6),rgba(0,0,0,0.8));
+      border:1px solid rgba(255,255,255,0.07);
+      border-radius:14px;padding:20px 22px;margin-bottom:10px;
+      cursor:pointer;transition:border-color 0.2s,background 0.2s;
+    }
+    .sinal-card:hover{border-color:rgba(239,35,60,0.25);}
+    .sinal-card.expanded{border-color:rgba(239,35,60,0.35);background:rgba(239,35,60,0.03);}
+    .sinal-header{display:flex;align-items:center;gap:12px;}
+    .sinal-num{
+      font-family:'JetBrains Mono',monospace;font-size:11px;
+      color:#444460;width:22px;flex-shrink:0;
+    }
+    .sinal-nome{
+      font-family:'Manrope',sans-serif;font-weight:700;font-size:15px;
+      color:#fff;flex:1;
+    }
+    .sinal-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;}
+    .dot-0{background:#2ECC71;box-shadow:0 0 6px rgba(46,204,113,0.5);}
+    .dot-1{background:#FFD700;box-shadow:0 0 6px rgba(255,215,0,0.5);}
+    .dot-2{background:#FF6B35;box-shadow:0 0 6px rgba(255,107,53,0.5);}
+    .dot-3{background:#ef233c;box-shadow:0 0 8px rgba(239,35,60,0.6);}
+    .sinal-label{font-size:11px;font-family:'JetBrains Mono',monospace;}
+    .label-0{color:#2ECC71;}.label-1{color:#FFD700;}.label-2{color:#FF6B35;}.label-3{color:#ef233c;}
+    .sinal-expand{font-size:11px;color:#444460;flex-shrink:0;transition:transform 0.25s;}
+    .sinal-card.expanded .sinal-expand{transform:rotate(180deg);}
+    .sinal-body{
+      display:none;padding-top:14px;margin-top:14px;
+      border-top:1px solid rgba(255,255,255,0.06);
+    }
+    .sinal-card.expanded .sinal-body{display:block;}
+    .sinal-resposta{
+      font-size:13px;color:rgba(239,35,60,0.7);
+      font-style:italic;margin-bottom:10px;
+      padding-left:12px;border-left:2px solid rgba(239,35,60,0.2);
+      line-height:1.7;
+    }
+    .sinal-interp{font-size:14px;color:#9898b8;line-height:1.85;}
+
+    /* ─── SEÇÃO 3 — DOMINANTES ─── */
+    .dominante-card{
+      background:linear-gradient(135deg,rgba(20,8,8,0.85),rgba(0,0,0,0.95));
+      border:1px solid rgba(239,35,60,0.2);
+      border-radius:14px;padding:22px;
+      position:relative;overflow:hidden;
+      margin-bottom:14px;
+      transition:border-color 0.2s,transform 0.2s;
+    }
+    .dominante-card:hover{border-color:rgba(239,35,60,0.45);transform:translateY(-2px);}
+    .dominante-card::before{
+      content:'';position:absolute;top:0;left:0;right:0;height:3px;
+      background:linear-gradient(90deg,#ef233c,transparent);
+    }
+    .dominante-card.rank-1{border-color:rgba(239,35,60,0.4);border-left:3px solid #ef233c;}
+    .dominante-card.rank-2{border-color:rgba(239,35,60,0.25);}
+    .dominante-card.rank-3{border-color:rgba(239,35,60,0.14);}
+
+    .dom-rank-label{
+      font-family:'JetBrains Mono',monospace;font-size:9px;
+      letter-spacing:2.5px;text-transform:uppercase;
+      color:#ef233c;margin-bottom:10px;
+      display:flex;align-items:center;gap:6px;
+    }
+    .dom-rank-label::before{
+      content:'';display:inline-block;
+      width:16px;height:1px;background:#ef233c;flex-shrink:0;
+    }
+    .dom-nome{
+      font-family:'Manrope',sans-serif;font-size:16px;font-weight:800;
+      color:#e8e8f2;margin-bottom:8px;letter-spacing:-0.2px;
+    }
+    .dom-pts{
+      font-family:'JetBrains Mono',monospace;font-size:12px;
+      color:#ef233c;margin-bottom:10px;
+    }
+    .dom-ruler{display:flex;gap:5px;margin-bottom:14px;}
+    .ruler-seg{
+      flex:1;height:4px;border-radius:2px;
+      background:rgba(255,255,255,0.08);
+    }
+    .ruler-seg.lit-0{background:#2ECC71;}
+    .ruler-seg.lit-1{background:#FFD700;}
+    .ruler-seg.lit-2{background:#FF6B35;}
+    .ruler-seg.lit-3{background:#ef233c;box-shadow:0 0 6px rgba(239,35,60,0.5);}
+    .dom-texto{font-size:14px;color:#b0b0d0;line-height:1.75;}
+
+    .convergencia-box{
+      background:rgba(239,35,60,0.04);
+      border:1px solid rgba(239,35,60,0.2);
+      border-radius:14px;padding:24px;
+      position:relative;
+      margin-top:8px;
+    }
+    .convergencia-box::before{
+      content:'';position:absolute;top:0;left:0;right:0;height:2px;
+      background:linear-gradient(90deg,rgba(239,35,60,0.5),transparent);
+      border-radius:14px 14px 0 0;
+    }
+    .conv-quote{
+      font-family:'Manrope',sans-serif;font-size:16px;font-weight:600;
+      color:#e8e8f2;line-height:1.9;margin-bottom:14px;
+      font-style:italic;
+    }
+    .conv-cls-txt{font-size:14px;color:#9898b8;line-height:1.75;}
+
+    /* ─── SEÇÃO 4 — PLANO ─── */
+    .plano-card{
+      background:linear-gradient(135deg,rgba(20,8,8,0.85),rgba(0,0,0,0.95));
+      border:1px solid rgba(255,255,255,0.07);
+      border-radius:16px;padding:28px 30px;
+      position:relative;overflow:hidden;
+    }
+    .plano-card-title{
+      font-family:'Manrope',sans-serif;font-size:22px;font-weight:800;
+      letter-spacing:-0.3px;
+      background:linear-gradient(to bottom,#fff,rgba(255,255,255,0.6));
+      -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+      margin-bottom:16px;
+    }
+    .plano-intro{font-size:15px;color:#9898b8;line-height:1.85;margin-bottom:24px;}
+    .plano-intro-2{font-size:15px;color:#9898b8;line-height:1.85;margin-top:12px;margin-bottom:24px;}
+
+    .momento-label{
+      font-family:'JetBrains Mono',monospace;font-size:10px;
+      letter-spacing:3px;text-transform:uppercase;
+      color:#ef233c;margin-bottom:14px;padding:8px 0;
+      border-bottom:1px solid rgba(239,35,60,0.15);
+    }
+
+    /* Cards de ação */
+    .acao-card{
+      background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);
+      border-radius:12px;padding:20px 22px;margin-bottom:12px;
+    }
+    .acao-num{
+      font-family:'JetBrains Mono',monospace;font-size:10px;
+      color:#ef233c;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;
+    }
+    .acao-titulo{
+      font-family:'Manrope',sans-serif;font-weight:700;font-size:15px;
+      color:#fff;margin-bottom:8px;
+    }
+    .acao-texto{font-size:14px;color:#9898b8;line-height:1.8;}
+
+    /* CTA interno */
+    .cta-interno{
+      background:linear-gradient(135deg,rgba(239,35,60,0.1),rgba(0,0,0,0.6));
+      border:1px solid rgba(239,35,60,0.3);border-radius:14px;padding:24px;
+      margin-top:24px;text-align:center;
+    }
+    .cta-interno-laranja{
+      background:linear-gradient(135deg,rgba(255,107,53,0.1),rgba(0,0,0,0.6));
+      border:1px solid rgba(255,107,53,0.3);border-radius:14px;padding:24px;
+      margin-top:16px;text-align:center;
+    }
+    .cta-interno-titulo{
+      font-family:'Manrope',sans-serif;font-weight:700;font-size:15px;
+      color:#fff;margin-bottom:8px;
+    }
+    .cta-interno-sub{font-size:13px;color:#9898b8;line-height:1.7;margin-bottom:18px;}
+    .btn-cta-red{
+      display:inline-block;
+      background:linear-gradient(135deg,#ef233c,#ff1744);
+      color:#fff;font-family:'Manrope',sans-serif;font-weight:800;font-size:14px;
+      padding:14px 28px;border-radius:9999px;text-decoration:none;border:none;cursor:pointer;
+      box-shadow:0 4px 20px rgba(239,35,60,0.4);
+      transition:transform 0.15s,box-shadow 0.15s;
+    }
+    .btn-cta-red:hover{transform:translateY(-2px);box-shadow:0 6px 28px rgba(239,35,60,0.6);}
+    .btn-cta-orange{
+      display:inline-block;
+      background:linear-gradient(135deg,#FF6B35,#ff8c00);
+      color:#fff;font-family:'Manrope',sans-serif;font-weight:800;font-size:14px;
+      padding:14px 28px;border-radius:9999px;text-decoration:none;border:none;cursor:pointer;
+      box-shadow:0 4px 20px rgba(255,107,53,0.4);
+      transition:transform 0.15s,box-shadow 0.15s;
+    }
+    .btn-cta-orange:hover{transform:translateY(-2px);box-shadow:0 6px 28px rgba(255,107,53,0.6);}
+
+    /* Banner nova análise */
+    .banner-nova{
+      background:rgba(255,215,0,0.05);border:1px solid rgba(255,215,0,0.2);
+      border-radius:12px;padding:20px 24px;
+      display:flex;align-items:center;justify-content:space-between;
+      gap:16px;flex-wrap:wrap;margin-top:32px;
+    }
+    .banner-nova-txt{font-size:14px;color:#9898b8;}
+    .btn-nova{
+      background:transparent;color:#FFD700;
+      border:1px solid rgba(255,215,0,0.4);
+      font-family:'Manrope',sans-serif;font-weight:700;font-size:13px;
+      padding:10px 22px;border-radius:9999px;text-decoration:none;
+      transition:background 0.15s;
+      white-space:nowrap;
+    }
+    .btn-nova:hover{background:rgba(255,215,0,0.08);}
+
+    /* ─── SEÇÃO 5 — RODAPÉ ─── */
+    .rodape-rel{
+      margin-top:40px;padding:24px 0 0;
+      border-top:1px solid rgba(255,255,255,0.06);
+    }
+    .rodape-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;}
+    .btn-print{
+      display:inline-flex;align-items:center;gap:8px;
+      background:rgba(255,255,255,0.05);color:#9898b8;
+      border:1px solid rgba(255,255,255,0.1);
+      font-family:'Manrope',sans-serif;font-weight:600;font-size:13px;
+      padding:11px 22px;border-radius:9999px;cursor:pointer;
+      transition:background 0.15s,color 0.15s;
+    }
+    .btn-print:hover{background:rgba(255,255,255,0.09);color:#e8e8f2;}
+    .rodape-disclaimer{
+      font-size:12px;color:#333355;line-height:1.7;
+      font-family:'JetBrains Mono',monospace;
+    }
+
+    /* ─── OUTRAS SEÇÕES ─── */
+    .empty-section{text-align:center;padding:80px 24px}
+    .empty-icon{font-size:52px;margin-bottom:18px;opacity:0.3;display:block}
+    .empty-title{
+      font-family:'Manrope',sans-serif;font-size:20px;font-weight:800;
+      color:#7878a0;margin-bottom:10px;
+    }
+    .empty-sub{font-size:14px;color:#444460;line-height:1.75;margin-bottom:28px;max-width:420px;margin-left:auto;margin-right:auto}
+
+    .nova-analise-banner{
+      background:linear-gradient(135deg,rgba(20,8,8,0.8),rgba(0,0,0,0.9));
+      border:1px solid rgba(255,215,0,0.18);
+      border-radius:16px;padding:36px;
+      text-align:center;margin-bottom:24px;
+    }
+    .nab-title{
+      font-family:'Manrope',sans-serif;font-size:22px;font-weight:800;letter-spacing:-0.2px;
+      background:linear-gradient(to bottom,#fff,rgba(255,255,255,0.5));
+      -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+      margin-bottom:12px;
+    }
+    .nab-body{font-size:15px;color:#7878a0;line-height:1.8;margin-bottom:28px}
+    .page-header{
+      display:flex;align-items:flex-start;justify-content:space-between;
+      gap:16px;margin-bottom:28px;flex-wrap:wrap;
+    }
+    .page-title{
+      font-family:'Manrope',sans-serif;
+      font-size:clamp(20px,3vw,26px);font-weight:800;letter-spacing:-0.3px;
+      background:linear-gradient(to bottom,#fff,rgba(255,255,255,0.5));
+      -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+      margin-bottom:5px;
+    }
+    .page-subtitle{font-size:13px;color:#7878a0;letter-spacing:0.2px}
+    .btn-action{
+      display:inline-flex;align-items:center;gap:8px;
+      background:#ef233c;color:#fff;
+      font-family:'Manrope',sans-serif;font-weight:700;font-size:14px;
+      padding:13px 28px;border-radius:9999px;border:none;cursor:pointer;
+      text-decoration:none;
+      box-shadow:0 4px 24px rgba(239,35,60,0.3);
+      transition:background 0.2s,transform 0.15s,box-shadow 0.2s;
+    }
+    .btn-action:hover{background:#c91930;transform:translateY(-2px);box-shadow:0 8px 32px rgba(239,35,60,0.4)}
+    .btn-outline{
+      display:inline-flex;align-items:center;gap:8px;
+      background:transparent;color:#FFD700;
+      border:1px solid rgba(255,215,0,0.35);
+      font-family:'Manrope',sans-serif;font-weight:700;font-size:14px;
+      padding:13px 28px;border-radius:9999px;cursor:pointer;
+      text-decoration:none;
+      transition:background 0.2s,transform 0.15s;
+    }
+    .btn-outline:hover{background:rgba(255,215,0,0.07);transform:translateY(-2px)}
+
+    /* ─── MOBILE NAV ─── */
+    .mobile-nav{
+      display:none;overflow-x:auto;
+      background:rgba(0,0,0,0.65);
+      backdrop-filter:blur(12px);
+      border-bottom:1px solid rgba(255,255,255,0.06);
+      position:relative;z-index:1;
+    }
+    .mobile-nav-inner{display:flex;min-width:max-content}
+    .mob-nav-item{
+      display:flex;align-items:center;gap:6px;
+      padding:13px 18px;font-size:13px;color:#7878a0;
+      cursor:pointer;border-bottom:2px solid transparent;
+      white-space:nowrap;text-decoration:none;
+      transition:color 0.15s;
+    }
+    .mob-nav-item.active{color:#e8e8f2;border-bottom-color:#ef233c}
+
+    @media print{
+      .topbar,.topbar-line,.sidebar,.mobile-nav,.banner-nova,.rodape-actions{display:none!important}
+      .layout{display:block}
+      .main{padding:0;overflow:visible}
+      body{background:#fff;color:#000}
+      .rel-hero,.sinal-card,.dominante-card,.plano-card,.acao-card,.cta-interno,.cta-interno-laranja{background:#f8f8f8!important;border-color:#ccc!important}
+    }
+
+    @media(max-width:640px){
+      .sidebar{display:none}
+      .mobile-nav{display:block}
+      .main{padding:20px 18px 60px}
+      .rel-hero{padding:24px 20px 20px}
+      .rel-hero-center{flex-direction:column;align-items:flex-start}
+      .score-hero-new{font-size:72px}
+    }
+  </style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-blob"></div>
+<div class="stars-wrap">
+  <div class="stars-1"></div>
+  <div class="stars-2"></div>
+</div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <span class="topbar-logo">Central da <span>Traição</span></span>
+    <span class="topbar-badge">
+      <span class="topbar-badge-dot"></span>
+      Relatório Ativo
+    </span>
+  </div>
+  <span class="topbar-id" id="topbar-id">ID: --------</span>
+</div>
+<div class="topbar-line"></div>
+
+<!-- MOBILE NAV -->
+<nav class="mobile-nav">
+  <div class="mobile-nav-inner">
+    <a class="mob-nav-item active" onclick="show('relatorio',this)">📋 Relatório</a>
+    <a class="mob-nav-item" onclick="show('biblioteca',this)">📚 Biblioteca</a>
+    <a class="mob-nav-item" onclick="show('nova',this)">🔄 Nova Análise</a>
+    <a class="mob-nav-item" onclick="show('historico',this)">📊 Histórico</a>
+  </div>
+</nav>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <span class="nav-section-label">Menu</span>
+    <a class="nav-item active" onclick="show('relatorio',this)">
+      <span class="nav-icon">📋</span> Meu Relatório
+    </a>
+    <a class="nav-item" onclick="show('biblioteca',this)">
+      <span class="nav-icon">📚</span> Minha Biblioteca
+    </a>
+    <a class="nav-item" onclick="show('nova',this)">
+      <span class="nav-icon">🔄</span> Nova Análise
+    </a>
+    <a class="nav-item" onclick="show('historico',this)">
+      <span class="nav-icon">📊</span> Histórico
+      <span class="nav-lock">R$14,90</span>
+    </a>
+
+    <div class="sidebar-sep"></div>
+
+    <div class="sidebar-score-card" id="sc-sidebar">
+      <div class="ssc-label">Score da Análise</div>
+      <div class="ssc-score" id="ssc-score">0</div>
+      <div class="ssc-of30">/30 pontos</div>
+      <div class="ssc-bar-bg">
+        <div class="ssc-bar-fill" id="ssc-fill" style="width:0%"></div>
+      </div>
+      <div class="ssc-class-label" id="ssc-class-label">—</div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- RELATÓRIO -->
+    <div id="sec-relatorio">
+
+      <!-- SEÇÃO 1: CABEÇALHO -->
+      <div class="section" id="s-cabecalho">
+        <div class="rel-hero">
+          <div class="rel-hero-title">Mapa da Traição — Seu Relatório</div>
+          <div class="rel-hero-meta">
+            <span class="rel-hero-meta-item">Data: <span id="ld-data">--/--/----</span></span>
+            <span class="rel-hero-meta-item">ID: <span id="ld-id">--------</span></span>
+          </div>
+          <div id="ld-badge-area" style="margin-bottom:20px"></div>
+          <div class="rel-hero-center">
+            <div>
+              <div class="score-hero-new" id="ld-score-hero">0</div>
+              <div class="score-hero-denom-new">de 30 pontos</div>
+            </div>
+            <div class="risk-bar-wrap">
+              <div class="risk-bar-label">Nível de Risco</div>
+              <div class="risk-bar-track">
+                <div class="risk-bar-marker" id="risk-marker" style="left:0%"></div>
+              </div>
+              <div class="risk-bar-ticks">
+                <span class="risk-bar-tick">0</span>
+                <span class="risk-bar-tick">8</span>
+                <span class="risk-bar-tick">16</span>
+                <span class="risk-bar-tick">24</span>
+                <span class="risk-bar-tick">30</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEÇÃO 2: OS 10 SINAIS -->
+      <div class="section" id="s-sinais">
+        <div class="section-head">
+          <span class="section-num">02</span>
+          <span class="section-icon">🔍</span>
+          <span class="section-title-s">Os 10 Sinais da Sua Análise</span>
+        </div>
+        <div id="sinais-grid"></div>
+      </div>
+
+      <!-- SEÇÃO 3: OS 3 SINAIS MAIS FORTES -->
+      <div class="section" id="s-dominantes">
+        <div class="section-head">
+          <span class="section-num">03</span>
+          <span class="section-icon">📊</span>
+          <span class="section-title-s">Os 3 Sinais Mais Fortes</span>
+        </div>
+        <div id="dominantes-grid"></div>
+        <div class="convergencia-box" id="convergencia-box"></div>
+      </div>
+
+      <!-- SEÇÃO 4: O QUE FAZER AGORA -->
+      <div class="section" id="s-plano">
+        <div class="section-head">
+          <span class="section-num">04</span>
+          <span class="section-icon">🧭</span>
+          <span class="section-title-s">O Que Fazer Agora</span>
+        </div>
+        <div id="plano-content"></div>
+      </div>
+
+      <!-- SEÇÃO 5: RODAPÉ -->
+      <div id="s-rodape">
+        <div class="banner-nova">
+          <span class="banner-nova-txt">Comportamentos mudam. Esta análise tem validade de 30 dias.</span>
+          <a href="[KIWIFY_NOVA_ANALISE_URL]" class="btn-nova">Nova análise — R$ 9,90</a>
+        </div>
+        <div class="rodape-rel">
+          <div class="rodape-actions">
+            <button class="btn-print" onclick="window.print()">🖨 Salvar / Imprimir relatório</button>
+          </div>
+          <p class="rodape-disclaimer">Esta análise é baseada nos comportamentos que você reportou. Não é diagnóstico clínico ou aconselhamento jurídico.</p>
+        </div>
+      </div>
+
+    </div><!-- /sec-relatorio -->
+
+    <!-- BIBLIOTECA -->
+    <div id="sec-biblioteca" style="display:none">
+      <div class="page-header">
+        <div><div class="page-title">Minha Biblioteca</div><div class="page-subtitle">Produtos adquiridos</div></div>
+      </div>
+      <div class="empty-section">
+        <span class="empty-icon">📚</span>
+        <div class="empty-title">Sua biblioteca está aqui</div>
+        <div class="empty-sub">O Kit Conversa Verdade e o Guia de Proteção Emocional adquiridos aparecem nessa seção. Os acessos são gerenciados pela Kiwify — verifique seu e-mail.</div>
+      </div>
+    </div>
+
+    <!-- NOVA ANÁLISE -->
+    <div id="sec-nova" style="display:none">
+      <div class="page-header">
+        <div><div class="page-title">Nova Análise</div><div class="page-subtitle">Monitoramento contínuo</div></div>
+      </div>
+      <div class="nova-analise-banner">
+        <div class="nab-title">📊 Sua análise tem 30 dias de validade.</div>
+        <div class="nab-body">Comportamentos mudam. Padrões evoluem.<br/>Faça uma nova análise e compare com o resultado anterior.</div>
+        <a href="[KIWIFY_NOVA_ANALISE_URL]" class="btn-outline">Fazer nova análise por R$ 9,90</a>
+      </div>
+    </div>
+
+    <!-- HISTÓRICO -->
+    <div id="sec-historico" style="display:none">
+      <div class="page-header">
+        <div><div class="page-title">Histórico</div><div class="page-subtitle">Comparativo de análises</div></div>
+      </div>
+      <div class="empty-section">
+        <span class="empty-icon">🔒</span>
+        <div class="empty-title">Comparativo Histórico</div>
+        <div class="empty-sub">Compare a evolução dos indicadores ao longo do tempo. Disponível após desbloquear.</div>
+        <a href="[KIWIFY_HISTORICO_URL]" class="btn-action">Liberar por R$ 14,90</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// LEITURA DOS DADOS
+// ═══════════════════════════════════════════════
+const scoreRaw = parseInt(localStorage.getItem('score') || '0');
+const respostasRaw = localStorage.getItem('respostas');
+let respostas = respostasRaw ? JSON.parse(respostasRaw) : [];
+const dataAnalise = localStorage.getItem('dataAnalise') || new Date().toLocaleDateString('pt-BR');
+const analiseId = localStorage.getItem('analiseId') || '00000000';
+
+// Demo: se não houver respostas, gera dados de demonstração com score 20
+let score = scoreRaw;
+if (!respostas.length) {
+  respostas = [
+    {q:0,opcao:2,pts:2},{q:1,opcao:2,pts:2},{q:2,opcao:1,pts:1},
+    {q:3,opcao:2,pts:2},{q:4,opcao:3,pts:3},{q:5,opcao:2,pts:2},
+    {q:6,opcao:1,pts:1},{q:7,opcao:2,pts:2},{q:8,opcao:2,pts:2},
+    {q:9,opcao:3,pts:3}
+  ];
+  score = respostas.reduce((s,r)=>s+r.pts,0); // 20
+}
+
+// Classificação
+let cls;
+if (score >= 24) cls = 'critico';
+else if (score >= 16) cls = 'elevado';
+else if (score >= 8) cls = 'moderado';
+else cls = 'baixo';
+
+// ═══════════════════════════════════════════════
+// DADOS DE CONTEÚDO
+// ═══════════════════════════════════════════════
+const NOMES_SINAIS = [
+  'Comportamento com o Celular',
+  'Intimidade no Relacionamento',
+  'Reação quando Você Pega o Celular',
+  'Comportamento em Surpresas',
+  'Mudança na Aparência',
+  'Diálogo sobre o Relacionamento',
+  'Inconsistências e Explicações',
+  'Presença Emocional',
+  'A Voz Interior',
+  'A Pessoa que Causa Aperto'
+];
+
+const OPCOES_TEXTO = [
+  [
+    'Lê normalmente, às vezes me mostra ou comenta o que era',
+    'Lê, mas não comenta. Guarda o celular de volta sem dizer nada',
+    'Pega o celular com pressa ou vira a tela antes de ler',
+    'Leva para outro cômodo para responder, ou espera eu sair da sala'
+  ],
+  [
+    'Normal ou até melhorou, sem mudanças bruscas',
+    'Diminuiu, mas ele tem dado desculpas que fazem sentido',
+    'Diminuiu bastante e quando acontece parece mecânico, diferente de antes',
+    'Praticamente parou, ou ele passou a rejeitar minha aproximação com frequência'
+  ],
+  [
+    'Nunca aconteceu. Ele não tem problema nenhum com isso',
+    'Ele prefere que eu não mexa, mas nunca reagiu de forma estranha',
+    'Já ficou claramente desconfortável mesmo quando o motivo era simples e inocente',
+    'Já teve reação exagerada — irritação, pegou o celular na mão, criou clima'
+  ],
+  [
+    'Fica feliz com a surpresa ou reage de forma completamente natural',
+    'Às vezes parece um pouco pego de surpresa, mas nada que me preocupe',
+    'Já notei que ele fica visivelmente tenso antes de "se normalizar"',
+    'Já tive uma cena clara de desconforto: agitado, explicativo demais, claramente perturbado'
+  ],
+  [
+    'Não, ele está igual ou sempre foi assim. Nenhuma mudança brusca',
+    'Sim, mas deu uma explicação que faz sentido',
+    'Sim, e a explicação foi vaga ou veio só depois que eu perguntei',
+    'Sim, mudança notável sem explicação — ou a explicação foi claramente inventada na hora'
+  ],
+  [
+    'Ele conversa, mesmo que não seja perfeito. Conseguimos dialogar',
+    'Ele evita o assunto, muda de conversa ou diz que está tudo bem quando claramente não está',
+    'Ele frequentemente vira o assunto contra mim ou diz que sou "dramática"',
+    'Qualquer tentativa vira discussão, ele some, ou fico me sentindo culpada'
+  ],
+  [
+    'Não, nunca passei por isso',
+    'Já tive algumas inconsistências, mas me convenci de que era coincidência',
+    'Sim, a explicação me calmou na hora, mas o desconforto voltou depois',
+    'Sim, e sinto que já fui convencida mais de uma vez de que estava "vendo coisas"'
+  ],
+  [
+    'Não, ele está presente. Quando estamos juntos, estamos de verdade juntos',
+    'Às vezes parece distraído, mas atribuo ao estresse do trabalho ou rotina',
+    'Com frequência parece "desligado" — olhar distante, respostas automáticas',
+    'Sinto que estou sozinha mesmo quando ele está do lado. Uma solidão estranha'
+  ],
+  [
+    'Não, não tenho esse sentimento. Confio no que sinto e no que vejo',
+    'Tenho às vezes, mas consegui resolver internamente ou conversando com ele',
+    'Sim, essa voz aparece com frequência e já gastei muita energia tentando calar ela',
+    'Sim, e já cheguei a me sentir "louca" por isso. Já me perguntei se o problema sou eu'
+  ],
+  [
+    'Não, não existe ninguém assim que me cause esse sentimento',
+    'Já tive um desconforto passageiro, mas ele me explicou e eu entendi',
+    'Sim, existe alguém. E quando o nome ou perfil dela aparece, sinto aquele aperto no peito',
+    'Sim, e já pesquisei essa pessoa, já chequei o perfil dela mais de uma vez'
+  ]
+];
+
+const INTERPRETACOES = [
+  // Sinal 1
+  [
+    'Esse comportamento está dentro do esperado. Pessoas que não têm nada a esconder geralmente não se importam com transparência no dia a dia. Isso não significa que tudo está perfeito no relacionamento, mas esse sinal específico não acende nenhum alerta.',
+    'Guardar o celular sem comentar pode ser simplesmente um hábito de privacidade — muita gente não gosta de explicar mensagens do trabalho ou conversas pessoais. Ainda assim, quando esse comportamento aparece junto com outros sinais, ele começa a ganhar outro sentido.',
+    'Virar a tela ou pegar o celular com pressa é um comportamento de proteção. Não necessariamente significa traição, mas indica que ele está, conscientemente ou não, controlando o que você pode ver. Isso acontece quando há algo que ele prefere que você não veja.',
+    'Levar o celular para outro cômodo para responder é um dos comportamentos mais claros de compartimentalização. Ele está separando os espaços — físico e digital — para garantir que certas conversas não cheguem até você. Isso não é paranoia sua. É um padrão que aparece com frequência quando há algo a esconder.'
+  ],
+  // Sinal 2
+  [
+    'A intimidade estável é um dos indicadores mais confiáveis de que o vínculo emocional está preservado. Quando a conexão física continua presente e não mudou bruscamente, é um sinal de que o investimento emocional dele ainda está aqui.',
+    'Uma queda moderada com justificativa plausível está dentro do que acontece na vida real — trabalho, estresse, fases. O que vale observar é se as explicações sempre chegam antes que você pergunte, ou se você precisa pedir. A diferença é importante.',
+    'Quando a intimidade cai bastante e, quando acontece, parece diferente — mais mecânico, mais distante — é um sinal de que o vínculo emocional pode estar sendo investido em outro lugar. O corpo pode estar presente, mas a mente foi embora. Você provavelmente já sentiu isso antes de conseguir nomear.',
+    'A rejeição sistemática da aproximação é um dos sinais emocionalmente mais pesados desta análise. Não é só a ausência de intimidade — é a recusa ativa. Isso afeta a autoestima de uma forma silenciosa e cumulativa. E não, isso não é culpa sua.'
+  ],
+  // Sinal 3
+  [
+    'Nenhuma reação estranha quando você pega o celular dele é um sinal saudável. Quem não tem nada a esconder geralmente nem percebe que você está com o celular na mão.',
+    'Preferir que você não mexa, mas sem reação exagerada, pode ser simplesmente uma questão de privacidade pessoal. Algumas pessoas são assim por temperamento, não por culpa. O que importa é se isso mudou recentemente — e por quê.',
+    'Ficar claramente desconfortável quando você pega o celular por um motivo completamente simples é um sinal de alerta. O desconforto não aparece do nada — ele aparece quando há algo que ele não quer que você veja, mesmo que por acidente.',
+    'Uma reação exagerada — irritação, pegar o celular de volta, criar clima — por algo absolutamente banal é um dos sinais mais específicos desta análise. A intensidade da reação é proporcional ao medo de ser descoberto, não ao tamanho do problema. Você não fez nada errado.'
+  ],
+  // Sinal 4
+  [
+    'Reagir com naturalidade quando você aparece de surpresa é exatamente o que acontece quando alguém não tem nada a esconder. O ritmo dele não muda porque você chegou.',
+    'Uma leve surpresa ocasional está dentro do esperado — qualquer pessoa pode se assustar com chegadas inesperadas. O que diferencia é a frequência e a intensidade. Uma vez, nada. Sempre, algo.',
+    'Tensão visível antes de "normalizar" indica que ele precisou de um segundo para se ajustar à sua chegada. Esse segundo existe porque ele estava num estado que não era para você ver. Pode ser inocente, pode não ser — mas o padrão é real.',
+    'Agitação, explicações excessivas ou clara perturbação com sua chegada são comportamentos de quem foi interrompido em algo. Não precisa de mais evidências para validar o que você sentiu naquele momento. Sua percepção estava certa.'
+  ],
+  // Sinal 5
+  [
+    'Sem mudança de aparência, sem contexto novo que a explique. Esse sinal está limpo. Ele pode não estar investindo energia em impressionar ninguém além de você — ou simplesmente não mudou nada.',
+    'Mudança com explicação plausível está dentro do esperado. Novo emprego, novo grupo social, resolução de ano novo — existem razões legítimas para uma pessoa se cuidar mais. O que vale notar é se a explicação chegou antes ou depois que você perguntou.',
+    'Uma mudança de aparência com explicação vaga ou que só veio depois que você insistiu é um sinal de que a motivação não é algo que ele quer compartilhar com você. Quando a mudança é inocente, as pessoas explicam naturalmente. Quando não é, elas explicam só quando pressionadas.',
+    'Mudança brusca sem explicação, ou com explicação claramente inventada na hora, é um dos sinais mais consistentes de que há alguém a impressionar fora do relacionamento. Você não está interpretando demais. Você está vendo o que está lá.'
+  ],
+  // Sinal 6
+  [
+    'A capacidade de conversar — mesmo com dificuldade — é um dos pilares de um relacionamento com base real. Ele está presente nessa conversa, mesmo que não seja fácil. Isso importa.',
+    'Evitar o assunto ou dizer que está tudo bem quando claramente não está é frustrante, mas não necessariamente um sinal de traição. Pode ser dificuldade emocional, medo de conflito, ou imaturidade relacional. O que vale observar é se isso é um padrão recente ou se sempre foi assim.',
+    'Virar o assunto contra você — te chamar de dramática, insegura, exagerada — é uma técnica de desvio. Quando alguém faz isso consistentemente, não está respondendo ao que você disse. Está mudando o tema para não ter que responder. Você não é dramática por perceber isso.',
+    'Qualquer tentativa de conversa se tornando conflito, ou você terminando a conversa se sentindo culpada por ter tentado, é um padrão de controle emocional. Ele aprendeu que se você se sentir culpada, você para de perguntar. Isso não é coincidência.'
+  ],
+  // Sinal 7
+  [
+    'Sem inconsistências registradas. A narrativa dele está coerente com o que você observou. Esse sinal está limpo.',
+    'Inconsistências que você racionalizou como coincidência podem de fato ser isso — memória falha, má comunicação, detalhes perdidos. O que vale é se elas continuam aparecendo. Uma vez, coincidência. Um padrão, outra coisa.',
+    'A explicação te calmou na hora, mas o desconforto voltou depois. Isso acontece quando a lógica convenceu a sua cabeça, mas o seu instinto não foi convencido. O instinto raramente cria do nada — ele processa o que a cabeça ainda não conseguiu nomear.',
+    'Já ter sido convencida mais de uma vez de que você estava "vendo coisas" é um sinal crítico — não de traição necessariamente, mas de que alguém está gerenciando ativamente a sua percepção. Isso tem um nome: gaslighting. E o fato de você ainda ter dúvida não significa que você errou. Significa que funcionou por um tempo.'
+  ],
+  // Sinal 8
+  [
+    'Presença emocional genuína quando vocês estão juntos é um sinal saudável. Ele está aqui. Isso não resolve tudo, mas esse indicador específico não acende nenhum alerta.',
+    'Distração ocasional atribuída ao trabalho ou rotina está dentro do esperado para a maioria dos relacionamentos. O que vale observar é se isso é novo — e se aparece em combinação com outros sinais desta análise.',
+    'Ausência mental frequente com o corpo presente indica que o foco emocional dele está dividido. A mente vai onde o investimento está. Se ele está fisicamente aqui, mas emocionalmente em outro lugar, a pergunta é: onde ele está mentalmente?',
+    'Sentir-se sozinha dentro do relacionamento, ao lado dele, é uma das formas mais pesadas de solidão que existem. Você não está exagerando. Essa sensação é real, e ela é gerada por um comportamento real — não pela sua cabeça.'
+  ],
+  // Sinal 9
+  [
+    'Sem conflito interno sobre a relação. Seu instinto e o que você observa estão alinhados. Esse é o melhor cenário — você confia no que sente e no que vê.',
+    'Ter a voz às vezes, mas conseguir lidar com ela, indica que você está processando ativamente. Isso é diferente de ignorar. Significa que você está presente e consciente no relacionamento.',
+    'Uma voz recorrente que você gasta energia tentando calar é o seu sistema de percepção trabalhando horas extras. Ele está captando padrões que sua mente racional ainda não conseguiu confirmar. Gastar energia para silenciar esse sinal não faz ele desaparecer — só atrasa a conversa que você vai precisar ter.',
+    'Já ter chegado ao ponto de se perguntar se o problema é você, ou de se sentir louca por isso, é o resultado de um processo longo. Ninguém chega a esse ponto sem ter sido sistematicamente levada a duvidar de si mesma. Você não está louca. Você está cansada de duvidar.'
+  ],
+  // Sinal 10
+  [
+    'Sem pessoa específica gerando desconforto. Esse campo está limpo. Você não está carregando uma suspeita direcionada.',
+    'Um desconforto passageiro resolvido com explicação — e que não voltou — está dentro do esperado. Ciúme pontual faz parte de qualquer relacionamento. O que diferencia é quando ele não passa.',
+    'O aperto no peito quando o nome ou perfil de uma pessoa específica aparece, mesmo sem evidências concretas, indica que o seu sistema de percepção identificou um padrão que você ainda não conseguiu articular. Você já sabe algo. Só ainda não tem as palavras.',
+    'Já ter pesquisado ativamente o perfil dessa pessoa mais de uma vez, e não conseguir tirar da cabeça, é comportamento de rastreamento motivado por instinto. Você não faz isso por ciúme irracional — você faz porque algo concreto está alimentando essa suspeita. Esse indicador, combinado com os anteriores, tem peso alto nesta análise.'
+  ]
+];
+
+const DOT_LABELS = ['SEM SINAL', 'ATENÇÃO', 'ALERTA', 'CRÍTICO'];
+
+// ═══════════════════════════════════════════════
+// TOPBAR E SIDEBAR
+// ═══════════════════════════════════════════════
+document.getElementById('topbar-id').textContent = 'ID: ' + analiseId;
+document.getElementById('ld-data').textContent = dataAnalise;
+document.getElementById('ld-id').textContent = analiseId;
+
+const BADGE_MAP = {
+  critico: {cls:'badge-critico', txt:'⚠ RISCO CRÍTICO'},
+  elevado: {cls:'badge-elevado', txt:'● RISCO ELEVADO'},
+  moderado:{cls:'badge-moderado',txt:'◆ RISCO MODERADO'},
+  baixo:   {cls:'badge-baixo',   txt:'✓ BAIXO RISCO'}
+};
+const CLASS_LABELS = {critico:'RISCO CRÍTICO',elevado:'RISCO ELEVADO',moderado:'RISCO MODERADO',baixo:'BAIXO RISCO'};
+const b = BADGE_MAP[cls];
+document.getElementById('ld-badge-area').innerHTML = `<span class="badge ${b.cls}">${b.txt}</span>`;
+
+const scoreHeroEl = document.getElementById('ld-score-hero');
+scoreHeroEl.textContent = score;
+scoreHeroEl.className = 'score-hero-new ' + cls;
+
+// Barra de risco
+setTimeout(()=>{
+  const pct = Math.min((score / 30) * 100, 100);
+  document.getElementById('risk-marker').style.left = pct + '%';
+}, 120);
+
+// Sidebar score
+document.getElementById('ssc-score').textContent = score;
+document.getElementById('ssc-score').className = 'ssc-score ' + cls;
+document.getElementById('ssc-fill').style.width = ((score / 30) * 100) + '%';
+const sscLbl = document.getElementById('ssc-class-label');
+sscLbl.textContent = CLASS_LABELS[cls];
+sscLbl.className = 'ssc-class-label ' + cls;
+
+// ═══════════════════════════════════════════════
+// SEÇÃO 2 — OS 10 SINAIS
+// ═══════════════════════════════════════════════
+const sinaisGrid = document.getElementById('sinais-grid');
+
+respostas.forEach((r, i) => {
+  if (i >= 10) return;
+  const pts = r.pts || 0;
+  const nome = NOMES_SINAIS[i] || ('Sinal ' + (i + 1));
+  const respostaTexto = (OPCOES_TEXTO[i] && OPCOES_TEXTO[i][r.opcao]) || '—';
+  const interp = (INTERPRETACOES[i] && INTERPRETACOES[i][pts]) || '—';
+  const numStr = String(i + 1).padStart(2, '0');
+  const dotLabel = DOT_LABELS[pts] || DOT_LABELS[0];
+
+  const card = document.createElement('div');
+  card.className = 'sinal-card';
+  card.innerHTML = `
+    <div class="sinal-header">
+      <span class="sinal-num">${numStr}</span>
+      <span class="sinal-nome">${nome}</span>
+      <span class="sinal-dot dot-${pts}"></span>
+      <span class="sinal-label label-${pts}">${dotLabel}</span>
+      <span class="sinal-expand">▼</span>
+    </div>
+    <div class="sinal-body">
+      <div class="sinal-resposta">"${respostaTexto}"</div>
+      <div class="sinal-interp">${interp}</div>
+    </div>`;
+  card.addEventListener('click', () => card.classList.toggle('expanded'));
+  sinaisGrid.appendChild(card);
+});
+
+if (!respostas.length) {
+  sinaisGrid.innerHTML = '<p style="color:#7878a0;font-size:15px;padding:20px">Nenhuma resposta registrada. Complete o quiz para ver a análise completa.</p>';
+}
+
+// ═══════════════════════════════════════════════
+// SEÇÃO 3 — OS 3 SINAIS MAIS FORTES
+// ═══════════════════════════════════════════════
+const sorted = [...respostas].map((r, i) => ({...r, idx: i})).sort((a, b) => b.pts - a.pts).slice(0, 3);
+const domGrid = document.getElementById('dominantes-grid');
+const DOM_RANK_LABELS = ['Sinal Dominante 1', 'Sinal Dominante 2', 'Sinal Dominante 3'];
+const DOM_RANK_CLASSES = ['rank-1', 'rank-2', 'rank-3'];
+
+sorted.forEach((r, i) => {
+  const nome = NOMES_SINAIS[r.idx] || ('Sinal ' + (r.idx + 1));
+  const pts = r.pts || 0;
+  // Usa o texto de pts 2 ou 3 expandido (mesma interpretação dos sinais)
+  const texto = (INTERPRETACOES[r.idx] && INTERPRETACOES[r.idx][pts]) || '—';
+
+  // Régua: 3 segmentos, acende de acordo com o valor (0=nenhum, 1=seg0, 2=seg0+1, 3=seg0+1+2)
+  const rulerSegs = [0, 1, 2].map(s => {
+    const lit = s < pts;
+    const colorClass = lit ? ('lit-' + pts) : '';
+    return `<div class="ruler-seg ${colorClass}"></div>`;
+  }).join('');
+
+  const card = document.createElement('div');
+  card.className = 'dominante-card ' + DOM_RANK_CLASSES[i];
+  card.innerHTML = `
+    <div class="dom-rank-label">${DOM_RANK_LABELS[i]}</div>
+    <div class="dom-nome">${nome}</div>
+    <div class="dom-pts">${pts}/3 pontos</div>
+    <div class="dom-ruler">${rulerSegs}</div>
+    <p class="dom-texto">${texto}</p>`;
+  domGrid.appendChild(card);
+});
+
+// Bloco de convergência
+const CONV_CLS_TEXTOS = {
+  critico: 'A convergência que você apresenta é alta. O padrão é consistente.',
+  elevado: 'Dois ou mais desses sinais com pontuação alta indicam um padrão que merece atenção próxima.',
+  moderado:'Esses sinais juntos sugerem que algo mudou. Ainda não é possível concluir, mas ignorar também não é a resposta.',
+  baixo:   'Mesmo com score baixo, esses foram os sinais mais presentes na sua análise. Vale mantê-los no radar.'
+};
+document.getElementById('convergencia-box').innerHTML = `
+  <p class="conv-quote">"Esses três sinais juntos contam uma história.<br>
+  Cada um separado pode ter uma explicação.<br>
+  Os três ao mesmo tempo, no mesmo relacionamento,<br>
+  raramente são coincidência."</p>
+  <p class="conv-cls-txt">${CONV_CLS_TEXTOS[cls]}</p>`;
+
+// ═══════════════════════════════════════════════
+// SEÇÃO 4 — O QUE FAZER AGORA
+// ═══════════════════════════════════════════════
+// Nome do sinal dominante para referência dinâmica
+const sinalMaiorNome = (sorted[0] && NOMES_SINAIS[sorted[0].idx]) || 'o sinal de maior pontuação';
+
+const PLANOS = {
+  baixo: {
+    titulo: 'Seus sinais não indicam risco alto agora',
+    intro: 'O score desta análise está na faixa de baixo risco. Isso não significa que o que você está sentindo é inválido — sentimentos têm informação que os dados às vezes não capturam. Significa que os comportamentos que você reportou ainda estão dentro do esperado. Isso pode mudar. Por isso, o que você faz agora importa.',
+    acoes: [
+      {
+        num: '01',
+        titulo: 'Observe sem confrontar',
+        texto: 'Nas próximas duas semanas, continue observando os comportamentos que você notou, mas sem mencionar que está fazendo isso. Confronto prematuro com pouca informação tende a fechar o espaço que você ainda tem para observar.'
+      },
+      {
+        num: '02',
+        titulo: 'Registre o que notar',
+        texto: 'Anote em algum lugar privado (um app de notas, um caderno) situações específicas com data, hora e o que aconteceu. Não para acusar — para ter clareza sobre o que é padrão e o que é evento isolado.'
+      },
+      {
+        num: '03',
+        titulo: 'Cuide de você primeiro',
+        texto: 'Independente do que estiver acontecendo no relacionamento, este é um momento de manter ou construir sua própria rede de apoio. Conversar com uma amiga de confiança, cuidar do sono, manter sua rotina. Isso não é fuga — é preparação.'
+      }
+    ],
+    cta: `<div class="banner-nova" style="margin-top:24px">
+      <span class="banner-nova-txt">Esta análise é válida por 30 dias. Comportamentos mudam — para melhor ou para pior.</span>
+      <a href="[KIWIFY_NOVA_ANALISE_URL]" class="btn-nova">Fazer nova análise — R$ 9,90</a>
+    </div>`
+  },
+
+  moderado: {
+    titulo: 'Alguns sinais merecem atenção',
+    intro: 'Você não está inventando. Os sinais que você reportou são reais. Mas com o score nessa faixa, ainda não temos informação suficiente para concluir o que está acontecendo. O que isso significa para você: é cedo demais para confrontar, mas tarde demais para ignorar.',
+    acoes: [
+      {
+        num: '01',
+        titulo: 'O que observar com mais atenção',
+        texto: 'Baseado nas suas respostas com pontuação mais alta, foque nos comportamentos relacionados a ' + sinalMaiorNome + '. Observe se o padrão se repete nos próximos 7 dias.'
+      },
+      {
+        num: '02',
+        titulo: 'Como registrar sem virar espionagem',
+        texto: 'Registrar não significa vasculhar celular ou seguir. Significa anotar o que você já está vendo de qualquer jeito — inconsistências, mudanças de humor, horários que não batem. Você já está percebendo. Só precisa colocar em ordem.'
+      },
+      {
+        num: '03',
+        titulo: 'Mantenha a estabilidade emocional',
+        texto: 'Este período de observação é emocionalmente exigente. Evite tomar decisões grandes enquanto o quadro não está completo. Converse com alguém de confiança — não para decidir, mas para processar.'
+      },
+      {
+        num: '04',
+        titulo: 'Quando considerar conversa direta',
+        texto: 'Uma conversa direta vale quando você tiver observações específicas para trazer — não sentimentos gerais. "Notei que nos últimos 15 dias isso aconteceu três vezes" é diferente de "acho que você está escondendo algo". A primeira abre. A segunda fecha.'
+      }
+    ],
+    cta: `<div class="cta-interno">
+      <div class="cta-interno-titulo">O próximo passo recomendado para quem está nessa faixa</div>
+      <div class="cta-interno-sub">O Protocolo de 48 Horas mostra exatamente o que acompanhar nas próximas 48h para ter mais clareza, sem confronto e sem revelar que está observando.</div>
+      <a href="[KIWIFY_NOVA_ANALISE_URL]" class="btn-cta-red">Adicionar ao meu plano — R$ 9,90</a>
+    </div>`
+  },
+
+  elevado: {
+    titulo: 'O padrão que você está vendo é real',
+    intro: 'Os sinais que você reportou formam um padrão consistente. Você não está louca. Você não está exagerando. O que você está sentindo tem base nos comportamentos que você observou — e esta análise confirma isso.',
+    momentoAntes: 'Antes de Qualquer Conversa',
+    acoesAntes: [
+      {
+        num: '01',
+        titulo: 'O que reunir antes',
+        texto: 'Antes de confrontar, organize o que você já sabe. Não precisa ser "prova" no sentido jurídico — são observações suas, com data e detalhe. Escreva. Isso vai te ajudar a não perder o fio da meada quando a conversa esquentar.'
+      },
+      {
+        num: '02',
+        titulo: 'Avalie seu estado emocional',
+        texto: 'Uma conversa importante numa hora errada pode destruir a clareza que você levou semanas para construir. Pergunte a si mesma: "Se ele negar tudo agora, estou preparada para lidar com isso?" Se a resposta for não, ainda não é a hora.'
+      },
+      {
+        num: '03',
+        titulo: 'Com quem conversar antes',
+        texto: 'Fale com uma pessoa de confiança antes de agir. Não para pedir permissão — para ter um testemunho externo do que você está vendo. Evite falar com pessoas que têm interesse no resultado.'
+      }
+    ],
+    momentoAgir: 'Quando Decidir Agir',
+    acoesAgir: [
+      {
+        num: '04',
+        titulo: 'Como iniciar a conversa',
+        texto: 'Comece pelo comportamento, não pela conclusão. "Nos últimos 30 dias, notei essas três coisas. Quero entender o que está acontecendo." Isso é diferente de acusar. E dá a ele a chance de se explicar — o que também é informação.'
+      },
+      {
+        num: '05',
+        titulo: 'O que observar na reação dele',
+        texto: 'A reação de quem não tem nada a esconder é geralmente confusão seguida de esclarecimento. A reação de quem tem algo a esconder é geralmente defesa agressiva, virar o assunto, ou te fazer sentir culpada por ter perguntado. Você vai reconhecer.'
+      }
+    ],
+    cta: `<div class="cta-interno">
+      <div class="cta-interno-titulo">Para essa conversa, o Kit Conversa Verdade te entrega o roteiro exato</div>
+      <div class="cta-interno-sub">O que perguntar, em qual ordem, e o que a resposta dele realmente significa. É para quem não quer errar na hora mais importante.</div>
+      <a href="[KIWIFY_KIT_URL]" class="btn-cta-red">Quero o kit — R$ 14,90</a>
+    </div>`
+  },
+
+  critico: {
+    titulo: 'Você já sabe. Agora precisa decidir o que fazer com isso.',
+    intro: 'Esta é a parte difícil: você provavelmente já chegou a essa análise com uma resposta que não queria confirmar. O score desta análise não é uma surpresa para você. O que os sinais que você reportou mostram é consistente com o que você já estava sentindo há algum tempo. Você não estava inventando.',
+    intro2: 'Este relatório não decide nada por você. Mas ele confirma que o que você está vendo é real. E isso muda tudo — porque agora você não está mais sozinha com a dúvida.',
+    acoes: [
+      {
+        num: '01',
+        titulo: 'Não confronte agora',
+        texto: 'No pico emocional — quando a certeza acabou de chegar — não é o melhor momento para confrontar. Não porque você está errada, mas porque confrontos no pico emocional raramente chegam onde precisam. Dão a ele a chance de se preparar enquanto você ainda está instável.'
+      },
+      {
+        num: '02',
+        titulo: 'Proteja-se primeiro',
+        texto: 'Antes de qualquer conversa, pense em três coisas: sua saúde (consulta médica, se necessário), seus documentos e acesso financeiro (saber onde estão as coisas), e sua rede de apoio (uma ou duas pessoas que vão estar do seu lado independente do resultado).'
+      },
+      {
+        num: '03',
+        titulo: 'Decida com quem falar antes de falar com ele',
+        texto: 'Uma confidente de confiança — não uma rede de pessoas, apenas uma ou duas. Alguém que vai te ajudar a manter a cabeça fria, não alguém que vai escalar a situação antes da hora.'
+      },
+      {
+        num: '04',
+        titulo: 'Quando estiver pronta: como conduzir',
+        texto: 'A conversa mais poderosa não começa com acusação. Começa com observação específica e pergunta aberta. Você não precisa revelar tudo o que sabe de uma vez. Deixa ele falar primeiro. A resposta dele vai dizer mais do que qualquer evidência.'
+      },
+      {
+        num: '05',
+        titulo: 'Independente do resultado',
+        texto: 'Seja qual for a resposta dele, o que vem depois é um processo — não um momento. A clareza que você tem agora é um ponto de partida, não um fim. Você vai precisar de tempo, de apoio, e de um plano. Não precisa ter tudo isso agora. Precisa do próximo passo.'
+      }
+    ],
+    cta: `<div class="cta-interno">
+      <div class="cta-interno-titulo">Para a conversa que está por vir</div>
+      <div class="cta-interno-sub">O roteiro estratégico para conduzir a conversa sem se perder — o que perguntar, em qual ordem, e como ler a reação dele.</div>
+      <a href="[KIWIFY_KIT_URL]" class="btn-cta-red">Kit Conversa Verdade — R$ 14,90</a>
+    </div>
+    <div class="cta-interno-laranja">
+      <div class="cta-interno-titulo">Para atravessar esse período sem se trair</div>
+      <div class="cta-interno-sub">Para quem precisa se manter estável enquanto tudo está instável.</div>
+      <a href="[KIWIFY_GUIA_URL]" class="btn-cta-orange">Guia de Proteção Emocional — R$ 9,90</a>
+    </div>`
+  }
+};
+
+function buildPlano(plano) {
+  let html = `<div class="plano-card">`;
+  html += `<div class="plano-card-title">${plano.titulo}</div>`;
+  html += `<div class="plano-intro">${plano.intro}</div>`;
+
+  if (plano.intro2) {
+    html += `<div class="plano-intro-2">${plano.intro2}</div>`;
+  }
+
+  if (plano.momentoAntes) {
+    html += `<div class="momento-label">${plano.momentoAntes}</div>`;
+    plano.acoesAntes.forEach(a => {
+      html += `<div class="acao-card">
+        <div class="acao-num">${a.num}</div>
+        <div class="acao-titulo">${a.titulo}</div>
+        <div class="acao-texto">${a.texto}</div>
+      </div>`;
+    });
+    html += `<div class="momento-label" style="margin-top:20px">${plano.momentoAgir}</div>`;
+    plano.acoesAgir.forEach(a => {
+      html += `<div class="acao-card">
+        <div class="acao-num">${a.num}</div>
+        <div class="acao-titulo">${a.titulo}</div>
+        <div class="acao-texto">${a.texto}</div>
+      </div>`;
+    });
+  } else {
+    plano.acoes.forEach(a => {
+      html += `<div class="acao-card">
+        <div class="acao-num">${a.num}</div>
+        <div class="acao-titulo">${a.titulo}</div>
+        <div class="acao-texto">${a.texto}</div>
+      </div>`;
+    });
+  }
+
+  html += plano.cta;
+  html += `</div>`;
+  return html;
+}
+
+document.getElementById('plano-content').innerHTML = buildPlano(PLANOS[cls]);
+
+// ═══════════════════════════════════════════════
+// NAVEGAÇÃO
+// ═══════════════════════════════════════════════
+const secs = ['relatorio', 'biblioteca', 'nova', 'historico'];
+function show(name, el) {
+  secs.forEach(s => document.getElementById('sec-' + s).style.display = 'none');
+  document.getElementById('sec-' + name).style.display = 'block';
+  document.querySelectorAll('.nav-item,.mob-nav-item').forEach(n => n.classList.remove('active'));
+  if (el) el.classList.add('active');
+}
+</script>
+</body>
+</html>
